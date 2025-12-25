@@ -1,0 +1,51 @@
+#!/bin/bash
+
+if [ "$#" -ne 1 ]; then
+	echo "Usage: $0 <path to file/directory>" >&2
+	exit 1
+fi
+
+set -euo pipefail
+OPATH="$1"
+PATTERN='#TODO|#FIXME|#HACK'
+no_comments_msg(){
+        echo "No $PATTERN comments: $OPATH" >&2
+}
+
+
+if [ ! -e "$OPATH" ]; then
+	echo "Path does not exist: $OPATH" >&2
+	exit 1
+fi
+
+
+if [[ -f "$OPATH" && "$OPATH" != *.py ]]; then
+	echo "Not a Python file: $OPATH" >&2
+	exit 1
+fi
+
+
+if [ -f "$OPATH" ]; then
+	if grep -n -E "$PATTERN" "$OPATH"; then
+		exit 0
+	else
+		no_comments_msg
+		exit 0
+	fi		
+fi
+
+
+if [ -d "$OPATH" ]; then
+	OUTPUT=$(find "$OPATH" -name "*.py" -type f -exec grep -n -H -E "$PATTERN" {} \;)
+
+	if [ -n "$OUTPUT" ]; then
+		echo "$OUTPUT"
+		exit 0
+	else
+		no_comments_msg
+		exit 0
+	fi
+fi
+	
+echo "Unknown path type: $OPATH" >&2
+exit 1
